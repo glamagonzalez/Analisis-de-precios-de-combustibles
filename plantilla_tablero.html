@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YPF frente al mercado y por regiones</title>
+<style>
+:root{--bg:#051E41;--card:#0B2A55;--bd:#1F5AA6;--ypf:#2F8BFF;--res:#F5922F;--ok:#2FBF7F;--mut:#97A9B5}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Roboto,sans-serif;color:#fff;background:linear-gradient(160deg,#051E41,#08295A 55%,#0A3170);min-height:100vh;display:flex}
+nav{width:190px;background:linear-gradient(180deg,#041A38,#062A5B);border-right:1px solid #123F7A;padding:16px 10px;flex-shrink:0}
+nav img{width:110px;margin:4px 0 18px 8px}nav button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:#C7D6EA;padding:11px 12px;margin-bottom:6px;border-radius:10px;cursor:pointer;font-size:13.5px}
+nav button.on{background:#0469D8;color:#fff;border-color:#4DA3FF}nav small{display:block;color:var(--mut);font-size:11px;margin:22px 8px 0}
+main{flex:1;padding:16px 20px;min-width:0}.hero{border:1px solid var(--bd);border-radius:16px;padding:14px 22px;background:radial-gradient(circle at 88% 20%,rgba(47,139,255,.45),transparent 55%),linear-gradient(120deg,#06244F,#0B3C80)}
+.hero h1{margin:0;font-size:24px}.hero p{margin:3px 0 0;font-style:italic;color:#A9C4EA;font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:center}.bar label{font-size:12px;color:var(--mut)}
+select{background:var(--card);color:#fff;border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:13px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:12px}
+.card{background:linear-gradient(145deg,#0C2D5B,#0A2145);border:1px solid var(--bd);border-radius:14px;padding:13px 15px;box-shadow:0 0 14px rgba(15,100,220,.2)}
+.card h3{margin:0 0 8px;font-size:13.5px;color:#DCE7F7}.k{font-size:27px;font-weight:700}.s{font-size:12px;color:var(--mut)}
+.ch{position:relative;height:250px}.sec{display:none}.sec.on{display:block}
+.ins{border-left:4px solid var(--res);background:rgba(245,146,47,.1)}.ins li,.warn li{margin:5px 0;font-size:13px}.warn{border-left:4px solid var(--ypf)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:5px 7px;border-bottom:1px solid #1B4C8C;text-align:left}th{color:var(--mut);font-weight:600}
+.pill{padding:2px 9px;border-radius:9px;font-size:11px;font-weight:700}.ok{background:#14543a;color:#7bf0b8}.rv{background:#6a2a2a;color:#ffb3b3}
+.seg button{background:var(--card);color:#C7D6EA;border:1px solid var(--bd);padding:6px 14px;cursor:pointer}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:#0469D8;color:#fff}
+@media(max-width:800px){body{flex-direction:column}nav{width:100%;display:flex;flex-wrap:wrap;gap:4px}nav img,nav small{display:none}nav button{width:auto}}
+</style></head><body>
+<nav><img src="data:image/png;base64,__LOGO__"><button class="on" data-s="res">Resumen ejecutivo</button><button data-s="pre">Precios y competitividad</button>
+<button data-s="reg">Análisis regional</button><button data-s="pro">Predicciones 2027</button><button data-s="cal">Calidad y auditoría</button>
+<small>Proyecto de Ciencia de Datos · ISFDyT N.º 57 · CRISP-DM</small></nav>
+<main><div class="hero"><h1>YPF frente al mercado y por regiones</h1><p>Análisis de precios, inflación, regresión y clasificación · datos hasta septiembre de 2026</p></div>
+<div class="bar"><label>Región</label><select id="fr"></select><label>Combustible</label><select id="fp"></select><span class="s" id="nota"></span></div>
+
+<section class="sec on" id="res"><div class="grid" id="kp"></div>
+<div class="grid"><div class="card"><h3>Diferencia mensual de precio YPF vs. resto (%)</h3><div class="ch"><canvas id="cMes"></canvas></div></div>
+<div class="card ins"><h3>Insights clave</h3><ul id="ins"></ul></div></div>
+<div class="card warn"><h3>Cómo leer el tablero</h3><ul><li>Negativo = YPF más barata. La comparación se hace dentro de cada mes, producto y región.</li>
+<li>2026 llega hasta septiembre y con pocos registros de YPF: allí la diferencia no es concluyente.</li><li>No se calcula participación de mercado: el peso de YPF en la muestra cambia mucho de un mes a otro.</li></ul></div></section>
+
+<section class="sec" id="pre"><div class="grid"><div class="card"><h3>Precio real vs. nominal (mediana mensual)</h3><div class="ch"><canvas id="cReal"></canvas></div></div>
+<div class="card"><h3>Variación real por producto (%)</h3><div class="ch"><canvas id="cVar"></canvas></div></div></div>
+<div class="grid"><div class="card"><h3>Por producto: diferencia YPF vs. resto (%)</h3><div class="ch"><canvas id="cProd"></canvas></div></div>
+<div class="card"><h3>Modelos (evaluación 2026)</h3><table id="mod"></table><p class="s">MAE = error absoluto medio de la regresión. Cara = precio mayor a la mediana de su producto y mes.</p></div></div></section>
+
+<section class="sec" id="reg"><div class="grid"><div class="card"><h3>Por región: diferencia YPF vs. resto (%)</h3><div class="ch"><canvas id="cReg"></canvas></div></div>
+<div class="card"><h3>Región × año (%)</h3><table id="hm"></table><p class="s">Azul = YPF más barata · naranja = más cara · n = comparaciones.</p></div></div>
+<div class="card"><h3>Peso de YPF en las estaciones informadas por mes (%)</h3><div class="ch" style="height:200px"><canvas id="cSh"></canvas></div><p class="s">Cambia de 3 % a 79 % según el mes: por eso no se calcula participación de mercado.</p></div></section>
+
+<section class="sec" id="pro"><div class="bar seg" id="sg"></div><div class="grid"><div class="card" style="grid-column:span 2"><h3 id="tp"></h3><div class="ch" style="height:300px"><canvas id="cPr"></canvas></div></div>
+<div class="card"><h3>Nivel de mercado proyectado</h3><table id="tpr"></table><p class="s">Precio real constante (jul-sep 2026) × inflación supuesta. Es un escenario: no es dato real ni predicción oficial; no incluye impuestos, tipo de cambio ni regulación.</p></div></div></section>
+
+<section class="sec" id="cal"><div class="grid"><div class="card"><h3>Controles de calidad</h3><table id="ct"></table></div>
+<div class="card"><h3>Cobertura de surtidores</h3><table id="cb"></table><p class="s">398 precios del archivo original venían mal formateados (ej. 13.700.000 = $1.370) y se recuperaron dividiendo por 10.000.</p></div></div></section>
+</main>
+<script>__CHARTJS__</script>
+<script>
+const D=__DATA__,$=s=>document.querySelector(s),Y='#2F8BFF',O='#F5922F',G='#2FBF7F',M='#97A9B5',PAL=[Y,O,G,'#4FD1E8','#9B7BFF'];
+Chart.defaults.color=M;Chart.defaults.borderColor='rgba(151,169,181,.15)';Chart.defaults.maintainAspectRatio=false;Chart.defaults.plugins.legend.labels.boxWidth=12;
+const F={r:'',p:''};let esc='Base',CH={};
+const f=(x,d=1)=>x==null?'–':x.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $$=(id,c)=>{CH[id]&&CH[id].destroy();CH[id]=new Chart($('#'+id),c)};
+const wa=a=>{const w=a.reduce((s,x)=>s+x.n,0);return w?a.reduce((s,x)=>s+x.d*x.n,0)/w:null};
+const cel=()=>D.celdas.filter(x=>(!F.r||x.r==F.r)&&(!F.p||x.p==F.p));
+const grp=(a,k)=>[...new Set(a.map(x=>x[k]))].sort().map(g=>({g,d:wa(a.filter(x=>x[k]==g)),c:a.filter(x=>x[k]==g).length}));
+const colr=v=>v<0?Y:O;
+const bars=(id,rows,lab)=>$$(id,{type:'bar',data:{labels:rows.map(r=>r.g),datasets:[{data:rows.map(r=>r.d),backgroundColor:rows.map(r=>colr(r.d))}]},
+ options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];const ci=D.ci.find(z=>z.g==r.g);return [`${f(r.d)} % (${r.c} celdas)`,ci&&ci.lo!=null?`IC 95 %: ${f(ci.lo)} a ${f(ci.hi)}`:''].filter(Boolean)}}}},scales:{x:{title:{display:true,text:lab}}}}});
+function kpis(){const c=cel(),t=wa(c),a=wa(c.filter(x=>x.m<'2026')),b=wa(c.filter(x=>x.m>='2026')),m=D.met,k=(t,v,s)=>`<div class="card"><h3>${t}</h3><div class="k">${v}</div><div class="s">${s}</div></div>`;
+ $('#kp').innerHTML=k('YPF vs. resto (total)',f(t)+' %',c.length+' comparaciones')+k('YPF vs. resto 2025',f(a)+' %','más barata si es negativo')+k('YPF vs. resto 2026',f(b)+' %','pocos registros de YPF')+
+ k('MAE regresión 2026','$'+f(m.mae,0),'baseline $'+f(m.base,0))+k('Exactitud clasificación',f(m.exactitud*100)+' %','baseline '+f(m.base_ex*100)+' % · AUC '+f(m.auc,2));
+ const sig=(a!=null&&a<0)?`En 2025 YPF informa precios ${f(Math.abs(a))} % menores que el resto en la selección actual.`:'En 2025 no hay ventaja de precio de YPF en la selección actual.';
+ $('#ins').innerHTML=`<li>${sig}</li><li>En 2026 la diferencia es de ${f(b)} % y no se distingue de cero con los datos disponibles.</li><li>Los combustibles líquidos subieron por encima de la inflación; el GNC perdió valor real.</li><li>El modelo de clasificación supera al baseline (${f(m.exactitud*100)} % vs ${f(m.base_ex*100)} %), con poder de separación moderado.</li>`;
+ $('#nota').textContent=c.length?'':'Sin datos para esta combinación';}
+function mes(){const ms=[...new Set(cel().map(x=>x.m))].sort(),r=ms.map(m=>({g:m,d:wa(cel().filter(x=>x.m==m))}));
+ $$('cMes',{type:'bar',data:{labels:ms,datasets:[{data:r.map(x=>x.d),backgroundColor:r.map(x=>colr(x.d))}]},options:{plugins:{legend:{display:false}}}})}
+function real(){const ps=F.p?[F.p]:D.productos;$$('cReal',{type:'line',data:{labels:[...new Set(D.real.map(x=>x.m))].sort(),datasets:ps.flatMap((p,i)=>{const r=D.real.filter(x=>x.p==p);
+ return [{label:p+' real',data:r.map(x=>x.re),borderColor:PAL[i%5],pointRadius:0,tension:.25},{label:p+' nominal',data:r.map(x=>x.nom),borderColor:PAL[i%5],borderDash:[4,4],pointRadius:0,tension:.25}]})}});
+ const v=D.var.filter(x=>!F.p||x.p==F.p);$$('cVar',{type:'bar',data:{labels:v.map(x=>x.p),datasets:[{label:'2025',data:v.map(x=>x.a),backgroundColor:Y},{label:'2026',data:v.map(x=>x.b),backgroundColor:O},{label:'Total',data:v.map(x=>x.t),backgroundColor:G}]}})}
+function reg(){const c=cel().filter(x=>!F.r||x.r==F.r);bars('cReg',grp(D.celdas.filter(x=>!F.p||x.p==F.p),'r').filter(x=>!F.r||x.g==F.r),'Diferencia (%)');
+ const regs=D.regiones.filter(r=>!F.r||r==F.r);$('#hm').innerHTML='<tr><th>Región</th><th>2024</th><th>2025</th><th>2026</th></tr>'+regs.map(r=>'<tr><td>'+r+'</td>'+[2024,2025,2026].map(a=>{const x=D.ra.find(z=>z.r==r&&z.a==a);
+  return x?`<td style="background:${x.d<0?'rgba(47,139,255,'+Math.min(.8,Math.abs(x.d)/10+.1)+')':'rgba(245,146,47,'+Math.min(.8,x.d/10+.1)+')'}">${f(x.d)} % <span class="s">n=${x.c}</span></td>`:'<td class="s">sin datos</td>'}).join('')+'</tr>').join('');
+ $$('cSh',{type:'line',data:{labels:D.share.map(x=>x.m),datasets:[{data:D.share.map(x=>x.v),borderColor:O,backgroundColor:'rgba(245,146,47,.2)',fill:true,tension:.25}]},options:{plugins:{legend:{display:false}}}})}
+function prod(){bars('cProd',grp(D.celdas.filter(x=>!F.r||x.r==F.r),'p').filter(x=>!F.p||x.g==F.p),'Diferencia (%)');const m=D.met;
+ $('#mod').innerHTML=`<tr><th>Modelo</th><th>Resultado</th></tr><tr><td>Regresión: MAE (real constante + IPC)</td><td>$${f(m.mae,0)}</td></tr><tr><td>Regresión: MAE (tendencia nominal)</td><td>$${f(m.mae_t,0)}</td></tr><tr><td>Regresión: MAE baseline</td><td>$${f(m.base,0)}</td></tr><tr><td>Regresión: R²</td><td>${f(m.r2,2)}</td></tr>
+ <tr><td>Clasificación: exactitud</td><td>${f(m.exactitud*100)} % (baseline ${f(m.base_ex*100)} %)</td></tr><tr><td>Precisión / Recall (Cara)</td><td>${f(m.precision_cara*100)} % / ${f(m.recall_cara*100)} %</td></tr><tr><td>F1 · AUC</td><td>${f(m.f1_cara,2)} · ${f(m.auc,2)}</td></tr>
+ <tr><td>Matriz (Barata→B / C; Cara→B / C)</td><td>${D.cm[0].join(' / ')} ; ${D.cm[1].join(' / ')}</td></tr>`}
+function proy(){$('#sg').innerHTML=['Bajo','Base','Alto'].map(e=>`<button class="${e==esc?'on':''}" onclick="esc='${e}';proy()">${e} (${D.infl[e]} %)</button>`).join('');
+ const ps=F.p?[F.p]:D.productos,hs=[...new Set(D.real.map(x=>x.m))].sort(),pm=[...new Set(D.proy.map(x=>x.m))].sort(),L=[...hs,...pm];
+ $('#tp').textContent='Nivel de mercado: histórico y escenario '+esc.toLowerCase()+' (pesos corrientes)';
+ $$('cPr',{type:'line',data:{labels:L,datasets:ps.flatMap((p,i)=>[{label:p,data:L.map(m=>(D.real.find(x=>x.m==m&&x.p==p)||{}).nom??null),borderColor:PAL[i%5],pointRadius:0,tension:.25},
+  {label:p+' · escenario',data:L.map(m=>(D.proy.find(x=>x.m==m&&x.p==p&&x.e==esc)||{}).v??null),borderColor:PAL[i%5],borderDash:[6,4],pointRadius:0,tension:.25}])}});
+ $('#tpr').innerHTML='<tr><th>Producto</th><th>Ene 2027</th><th>Dic 2027</th></tr>'+ps.map(p=>{const g=m=>(D.proy.find(x=>x.m==m&&x.p==p&&x.e==esc)||{}).v;return `<tr><td>${p}</td><td>$${f(g('2027-01'),0)}</td><td>$${f(g('2027-12'),0)}</td></tr>`}).join('')}
+function cal(){$('#ct').innerHTML=D.ctl.map(x=>`<tr><td>${x.control}</td><td><span class="pill ${x.resultado=='OK'?'ok':'rv'}">${x.resultado}</span></td></tr>`).join('');
+ $('#cb').innerHTML='<tr><th>Conjunto</th><th>Filas</th><th>Surtidores</th></tr>'+D.cob.map(x=>`<tr><td>${x.conjunto}</td><td>${f(x.filas,0)}</td><td>${f(x.surtidores,0)}</td></tr>`).join('')}
+const draw=()=>{kpis();mes();real();reg();prod();proy();cal()};
+$('#fr').innerHTML='<option value="">Todas las regiones</option>'+D.regiones.map(r=>`<option>${r}</option>`).join('');
+$('#fp').innerHTML='<option value="">Todos los combustibles</option>'+D.productos.map(p=>`<option>${p}</option>`).join('');
+$('#fr').onchange=e=>{F.r=e.target.value;draw()};$('#fp').onchange=e=>{F.p=e.target.value;draw()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.sec').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');draw()});
+draw();
+</script></body></html>

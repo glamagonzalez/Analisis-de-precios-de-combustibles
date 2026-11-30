@@ -18,6 +18,8 @@ BIT = pd.read_csv(AQUI / "powerbi" / "bitacora_limpieza.csv")
 COB = pd.read_csv(AQUI / "powerbi" / "cobertura_mensual.csv")
 PAR = pd.read_csv(AQUI / "powerbi" / "participacion_banderas.csv")
 FIG = AQUI / "figuras"
+VAR = pd.read_csv(AQUI / "powerbi" / "variacion_real_producto.csv")
+PROY = pd.read_csv(AQUI / "powerbi" / "proyeccion_2027.csv")
 AUD = pd.read_csv(AQUI / "powerbi" / "auditoria_cobertura.csv")
 AUDI = pd.read_csv(AQUI / "powerbi" / "auditoria_indicadores.csv").set_index("indicador")["valor"]
 AUDR = pd.read_csv(AQUI / "powerbi" / "auditoria_region_conjunto.csv")
@@ -29,6 +31,9 @@ _f = pd.read_csv(AQUI / "powerbi" / "fact_precios.csv", usecols=["anio", "idempr
 _tr, _te = set(_f[_f.anio <= 2025].idempresa), _f[_f.anio == 2026].idempresa.unique()
 PCT_VISTAS = 100 * sum(e in _tr for e in _te) / len(_te)
 AZUL = RGBColor(31, 78, 121)
+
+
+NOMP = {'Nafta (premium) de más de 95 Ron': 'Nafta premium', 'Nafta (súper) entre 92 y 95 Ron': 'Nafta súper'}
 
 
 def n(x, d=0):  # numero con formato argentino
@@ -144,7 +149,8 @@ parrafo(doc, "El proyecto analiza los precios minoristas de combustibles en surt
         f"de 2026 ({n(R['filas_evaluacion_2026'])} filas, enero a septiembre).")
 parrafo(doc, "Principales resultados sobre 2026: ")
 lista(doc, [
-    f"Regresión: error absoluto medio (MAE) de ${n(rg['rf_precio_pronosticado']['mae'],2)} contra "
+    f"Regresión: con precio real constante más IPC observado el error absoluto medio (MAE) es de ${n(rg['rf_real_constante_ipc_conocido']['mae'],2)}; "
+    f"sin datos externos (tendencia nominal) es de ${n(rg['rf_precio_pronosticado']['mae'],2)}, contra "
     f"${n(rg['baseline_ultimo_mes_producto']['mae'],2)} del baseline de último precio y "
     f"${n(rg['baseline_mediana_global']['mae'],2)} del baseline de mediana; R² = {n(rg['rf_precio_pronosticado']['r2'],2)}.",
     f"Clasificación: exactitud {p(cl['exactitud'])} contra {p(ev['clasificacion']['baseline_clase_frecuente']['exactitud'])} "
@@ -228,6 +234,8 @@ tabla(doc, ["Decisión", "Motivo", "Alternativa descartada", "Efecto"], [
     ("Predecir precio relativo y multiplicar por un índice de tendencia",
      "Random Forest no extrapola precios fuera del rango visto (R² de -0,72 en el avance)",
      "Random Forest sobre el precio directo", f"R² de {n(rg['rf_precio_pronosticado']['r2'],2)} en 2026"),
+    ("Modelar el nivel general en términos reales (IPC) y proyectar con escenarios", "Extrapolar la tendencia nominal arrastraba un reacomodamiento puntual (31 % a 58 % anual)",
+     "Tendencia nominal de 12 meses", f"MAE de 2026 de ${n(rg['rf_real_constante_ipc_conocido']['mae'],0)} contra ${n(rg['rf_precio_pronosticado']['mae'],0)}"),
     ("Quitar año y mes de las variables", "Cambian con la inflación y la cobertura, y el modelo no los extrapola",
      "Incluirlos", "Modelo más estable"),
     ("Duplicados: conservar la vigencia más reciente", "La clave anterior incluía el precio y dejaba duplicados",
@@ -281,7 +289,7 @@ parrafo(doc, f"En {n(tot.celdas)} celdas comparables, YPF informa precios {n(abs
         f"celdas. Comparando dentro de la misma localidad el resultado es parecido ({n(tot_loc.dif_pct,1)} %, "
         f"{n(tot_loc.celdas)} celdas). Si se excluye junio de 2025, un mes con un volcado masivo de datos, la diferencia baja a "
         f"{n(tot_sj.dif_pct,1)} % (intervalo {ic(tot_sj)}).")
-figura(doc, "ypf_region_producto.png", 6.4, "Figura 5. Diferencia de precio de YPF frente al resto, por región y producto.")
+figura(doc, "ypf_region_producto.png", 6.4, "Figura 7. Diferencia de precio de YPF frente al resto, por región y producto.")
 reg_rows = []
 for rg_ in YR[YR.nivel == "Region"].sort_values("dif_pct").itertuples():
     reg_rows.append((rg_.grupo, n(rg_.celdas), n(rg_.dif_pct, 1) + " %", ic(rg_), n(rg_.pct_celdas_ypf_mas_barata, 0) + " %"))
@@ -301,7 +309,7 @@ tabla(doc, ["Año", "Celdas comparables", "Diferencia YPF vs. resto", "IC 95 % (
     ("2025", n(y25.celdas), n(y25.dif_pct, 1) + " %", ic(y25)),
     ("2026 (enero-septiembre)", n(y26.celdas), n(y26.dif_pct, 1) + " %", ic(y26)),
 ], [2.0, 1.4, 1.8, 1.4])
-figura(doc, "ypf_region_anio.png", 4.4, "Figura 6. Diferencia YPF vs. resto por región y año (azul: YPF más barata).")
+figura(doc, "ypf_region_anio.png", 4.4, "Figura 8. Diferencia YPF vs. resto por región y año (azul: YPF más barata).")
 parrafo(doc, f"La ventaja de precio de YPF está bien respaldada en 2025 ({n(y25.dif_pct,1)} %). En 2026 baja a {n(y26.dif_pct,1)} % y "
         "su intervalo incluye el cero, por lo que no puede afirmarse que YPF siguiera siendo más barata. En 2024 hay muy pocas "
         "celdas para concluir.")
@@ -312,7 +320,7 @@ parrafo(doc, f"El porcentaje de estaciones YPF dentro de las estaciones informad
         f"{n(sh['2025-09-01':].max(),1)} %. Esa variación se debe a qué estaciones se cargaron cada mes, no a un cambio real "
         "del mercado. Por eso el análisis no calcula participación de mercado: solo compara precios dentro de cada mes, producto "
         "y región.")
-figura(doc, "ypf_muestra.png", 5.6, "Figura 7. Porcentaje de estaciones YPF en las estaciones informadas, por región y mes.")
+figura(doc, "ypf_muestra.png", 5.6, "Figura 9. Porcentaje de estaciones YPF en las estaciones informadas, por región y mes.")
 doc.add_heading("5.5 YPF en la clasificación Cara / Barata (evaluación 2026)", 2)
 filas_c = []
 for r_ in sorted(YCL.region.unique()):
@@ -341,15 +349,66 @@ lista(doc, [
     "El análisis no permite afirmar que YPF sea la bandera con mayor participación en el mercado nacional.",
 ])
 
+# ---- 6 (nueva) -----------------------------------------------------------------
+doc.add_heading("6. Inflación y precios reales", 1)
+doc.add_heading("6.1 Por qué importa", 2)
+parrafo(doc, "Los precios del dataset están en pesos corrientes: incluyen la inflación general y, además, los reacomodamientos propios "
+        "de los combustibles. Si un modelo se entrena con esos precios, aprende que “una fecha posterior implica un precio mayor”, no "
+        "puede extrapolar fuera de lo que vio y confunde un salto de precios con ruido. Eso ocurrió en la primera versión del "
+        "proyecto (R² de -0,72 en 2026 y casi todo clasificado como Cara). La inflación se neutraliza de tres maneras:")
+lista(doc, [
+    "El precio relativo (precio dividido por la mediana de su producto y mes) no tiene inflación: la comparación es siempre dentro del mismo mes. "
+    "Con ese precio se hacen la comparación de YPF contra el resto, la clasificación Cara/Barata y el componente de posicionamiento de la regresión.",
+    "El nivel general de precios se modela aparte, en términos reales (descontando el IPC), con precio real constante más el IPC.",
+    "Para analizar cuánto subió cada combustible por encima o por debajo de la inflación se usa el precio real, expresado en pesos de septiembre de 2026.",
+])
+doc.add_heading("6.2 IPC utilizado", 2)
+parrafo(doc, "Se usó la variación mensual del IPC nivel general nacional del INDEC desde enero de 2025 hasta septiembre de 2026 "
+        "(tabla powerbi/ipc_mensual.csv). Julio y agosto de 2025 (1,9 % cada uno) se derivaron de los acumulados oficiales de enero a "
+        "noviembre (27,9 %) y del año (31,5 %), que con esos valores cierran. 2024 no se deflacta: tiene muy pocos registros y no "
+        "afecta al precio relativo. Desde enero de 2026 el INDEC mide con una canasta actualizada, por lo que la serie tiene un cambio "
+        "metodológico.")
+doc.add_heading("6.3 Cuánto subió cada combustible en términos reales", 2)
+filas_v = []
+for r_ in VAR.itertuples():
+    filas_v.append((NOMP.get(r_.producto, r_.producto), n(r_.var_nominal_total_pct, 1) + " %", n(r_.var_real_2025_pct, 1) + " %",
+                    n(r_.var_real_2026_pct, 1) + " %", n(r_.var_real_total_pct, 1) + " %"))
+ipc_tot = VAR.ipc_total_pct.iloc[0]
+tabla(doc, ["Producto", "Variación nominal total", "Real 2025", "Real 2026", "Real total"], filas_v, [1.9, 1.3, 1.0, 1.0, 1.0])
+parrafo(doc, f"Se comparan promedios trimestrales de las medianas (ene-mar 2025, oct-dic 2025 y jul-sep 2026) para reducir el efecto "
+        f"de la muestra cambiante. La inflación entre el primer y el último período fue de {n(ipc_tot,1)} %. “Real 2025” compara oct-dic con ene-mar de 2025 "
+        "y “Real 2026” compara jul-sep de 2026 con oct-dic de 2025.")
+figura(doc, "precios_reales_producto.png", 6.4, "Figura 5. Precio real por producto (izquierda) y variación real por período (derecha).")
+lista(doc, [
+    "Los combustibles líquidos subieron por encima de la inflación en el total del período (entre +6 % y +18 % reales), mientras que el GNC "
+    "perdió valor real (-23 %).",
+    "El precio real cayó hasta mediados de 2025, es decir que los precios fueron más lentos que la inflación, y tuvo un salto marcado "
+    "en marzo y abril de 2026 (más de 20 % real en el gasoil grado 2). Desde abril de 2026 se erosiona de nuevo porque los aumentos "
+    "nominales quedan por debajo del IPC.",
+    "Estos son precios informados y la muestra cambia mes a mes; los datos no permiten determinar qué parte se debe a impuestos, costo "
+    "internacional, tipo de cambio o decisiones comerciales, ni si hubo subsidios o precios contenidos.",
+])
+doc.add_heading("6.4 Modelo del nivel general de precios", 2)
+m26, m25 = ev["regresion"], va["regresion"]
+tabla(doc, ["Cómo se estima el nivel general", "MAE sep-dic 2025", "MAE 2026", "R² 2026"], [
+    ("Último precio mediano del producto (baseline)", n(m25["baseline_ultimo_mes_producto"]["mae"], 1), n(m26["baseline_ultimo_mes_producto"]["mae"], 1), n(m26["baseline_ultimo_mes_producto"]["r2"], 2)),
+    ("Tendencia nominal de los últimos 12 meses", n(m25["rf_precio_pronosticado"]["mae"], 1), n(m26["rf_precio_pronosticado"]["mae"], 1), n(m26["rf_precio_pronosticado"]["r2"], 2)),
+    ("Precio real constante + IPC observado (baseline sin Random Forest)", n(m25["baseline_real_constante_ipc_conocido"]["mae"], 1), n(m26["baseline_real_constante_ipc_conocido"]["mae"], 1), n(m26["baseline_real_constante_ipc_conocido"]["r2"], 2)),
+    ("Precio real constante + IPC observado + Random Forest", n(m25["rf_real_constante_ipc_conocido"]["mae"], 1), n(m26["rf_real_constante_ipc_conocido"]["mae"], 1), n(m26["rf_real_constante_ipc_conocido"]["r2"], 2)),
+], [3.4, 1.1, 1.0, 0.9])
+parrafo(doc, f"El modelo real constante más IPC mejora a la tendencia nominal (MAE de ${n(m26['rf_real_constante_ipc_conocido']['mae'],0)} contra "
+        f"${n(m26['rf_precio_pronosticado']['mae'],0)} en 2026), pero necesita conocer el IPC del período evaluado. La tendencia nominal no "
+        "necesita datos externos. Cuando se proyecta hacia adelante, el IPC es un supuesto, por lo que se trabaja con escenarios (sección 9).")
+
 # ---- 5 ----------------------------------------------------------------------------
-doc.add_heading("6. Modelado", 1)
+doc.add_heading("7. Modelado", 1)
 parrafo(doc, "Variables: bandera, producto, tipo de horario, provincia y región (codificación one-hot). "
         "Ambos modelos son Random Forest de 200 árboles, hoja mínima de 5 observaciones y semilla fija (42); "
         "el clasificador usa pesos de clase balanceados.")
 lista(doc, [
     "Regresión: se predice el precio relativo (precio dividido por la mediana de su producto y mes). Para obtener el precio "
-    "se multiplica por un índice de referencia proyectado con una tendencia logarítmica lineal por producto, ajustada con "
-    "los últimos 12 meses observados del conjunto de entrenamiento.",
+    "se multiplica por un nivel general de precios, que se estima de dos formas: (a) tendencia logarítmica lineal por producto de los últimos "
+    "12 meses y (b) precio real constante (promedio de los últimos tres meses del entrenamiento) llevado a pesos corrientes con el IPC observado.",
     "Clasificación: clase Cara si el precio supera la mediana de su producto en el mismo mes.",
     "Baselines: mediana global del precio y último precio mediano por producto (regresión); clase más frecuente (clasificación).",
     "Validación temporal: (a) entrenar con 2024 y enero-agosto de 2025 y validar con septiembre-diciembre de 2025; "
@@ -357,8 +416,8 @@ lista(doc, [
 ])
 
 # ---- 6 ----------------------------------------------------------------------------
-doc.add_heading("7. Resultados", 1)
-doc.add_heading("7.1 Regresión", 2)
+doc.add_heading("8. Resultados", 1)
+doc.add_heading("8.1 Regresión", 2)
 
 
 def fila_reg(nombre, k):
@@ -369,7 +428,8 @@ def fila_reg(nombre, k):
 tabla(doc, ["Modelo", "MAE val. sep-dic 2025", "MAE 2026", "RMSE 2026", "R² 2026"], [
     fila_reg("Baseline: mediana global", "baseline_mediana_global"),
     fila_reg("Baseline: último precio del producto", "baseline_ultimo_mes_producto"),
-    fila_reg("Random Forest + índice proyectado", "rf_precio_pronosticado"),
+    fila_reg("Random Forest + tendencia nominal", "rf_precio_pronosticado"),
+    fila_reg("Random Forest + real constante e IPC observado", "rf_real_constante_ipc_conocido"),
     fila_reg("Random Forest + índice de mercado conocido", "rf_con_indice_de_mercado_conocido"),
 ], [2.5, 1.1, 0.9, 0.9, 0.8])
 figura(doc, "real_vs_predicho.png", 6.0, "Figura 2. Precio real vs. predicho en 2026 (muestra de 3.000 registros).")
@@ -382,7 +442,7 @@ lista(doc, [
     f"contra {n(rg['rf_precio_relativo']['baseline_mae'],4)}). Solo {n(PCT_VISTAS,1)} % de las estaciones de 2026 aparece en el "
     "entrenamiento, y bandera, provincia y producto explican poco de la diferencia de precio entre estaciones.",
 ])
-doc.add_heading("7.2 Clasificación", 2)
+doc.add_heading("8.2 Clasificación", 2)
 cv = va["clasificacion"]["random_forest"]
 tabla(doc, ["Métrica", "Validación sep-dic 2025", "Evaluación 2026"], [
     ("Exactitud - baseline clase frecuente", p(va["clasificacion"]["baseline_clase_frecuente"]["exactitud"]),
@@ -400,18 +460,31 @@ parrafo(doc, f"El modelo supera al baseline, pero su poder de separación es mod
         "por lo que prioriza el recall de la clase Cara sobre la precisión.")
 
 # ---- 7 ----------------------------------------------------------------------------
-doc.add_heading("8. Escenario 2027", 1)
-inf = R["aumento_anual_supuesto_en_proyeccion_pct"]
-parrafo(doc, "El archivo proyeccion_2027.csv estima el precio mensual de las combinaciones de bandera, provincia, región, "
-        "producto y horario observadas desde 2025. Se obtiene de multiplicar el precio relativo predicho por un índice de "
-        "referencia que extiende la tendencia de los últimos 12 meses observados. Aumento anual implícito por producto: "
-        + "; ".join(f"{k.replace('Nafta (premium) de más de 95 Ron', 'Nafta premium').replace('Nafta (súper) entre 92 y 95 Ron', 'Nafta súper')}: {n(v,1)} %" for k, v in inf.items()) + ".")
-figura(doc, "tendencia_proyeccion.png", 5.8, "Figura 4. Precio mediano real y escenario 2027 (línea punteada).")
-parrafo(doc, "Es un escenario estadístico: no incorpora impuestos, subsidios, tipo de cambio, costo internacional ni "
-        "decisiones regulatorias, y no debe presentarse como dato oficial ni como anuncio de aumentos.")
+doc.add_heading("9. Escenarios 2027", 1)
+esc = R["escenarios_inflacion_2027_pct_anual"]
+parrafo(doc, "La proyección anterior extendía la tendencia de los últimos 12 meses y resultaba en aumentos de 31 % a 58 % anual, porque esos "
+        "meses incluyen un reacomodamiento puntual de precios. Ahora se proyecta el precio real constante, al nivel de julio a septiembre de 2026, "
+        "multiplicado por una inflación supuesta, y el precio relativo de cada combinación de bandera, provincia, región, producto y horario se "
+        "mantiene como lo estima el modelo. Se presentan tres escenarios de inflación anual (diciembre contra diciembre):")
+tabla(doc, ["Escenario", "Inflación anual supuesta", "Referencia"], [
+    ("Bajo", n(esc["Bajo"], 0) + " %", "Desaceleración sostenida"),
+    ("Base", n(esc["Base"], 0) + " %", "Cercano al 33,4 % interanual de septiembre de 2026 y a las expectativas del mercado para 2026"),
+    ("Alto", n(esc["Alto"], 0) + " %", "Nueva aceleración"),
+], [1.1, 1.6, 3.9])
+pm_ = PROY[PROY.fecha_mes.isin(["2027-01-01", "2027-12-01"])].groupby(["producto", "escenario", "fecha_mes"]).precio_referencia_proyectado.first().reset_index()
+filas_e = []
+for prod_ in sorted(pm_.producto.unique()):
+    d_ = pm_[pm_.producto == prod_]
+    v = lambda e, m_: d_[(d_.escenario == e) & (d_.fecha_mes == m_)].precio_referencia_proyectado.iloc[0]
+    filas_e.append((NOMP.get(prod_, prod_), "$" + n(v("Base", "2027-01-01")), "$" + n(v("Bajo", "2027-12-01")), "$" + n(v("Base", "2027-12-01")), "$" + n(v("Alto", "2027-12-01"))))
+tabla(doc, ["Producto (nivel de mercado)", "Ene 2027 (base)", "Dic 2027 bajo", "Dic 2027 base", "Dic 2027 alto"], filas_e, [2.3, 1.1, 1.1, 1.1, 1.1])
+figura(doc, "tendencia_proyeccion.png", 6.0, "Figura 6. Precio mediano real y escenarios 2027 (línea punteada: base; banda: inflación de 20 % a 40 %).")
+parrafo(doc, "Este supuesto de precio real constante es exigente: entre 2025 y 2026 el precio real de los combustibles varió entre -23 % y +18 % "
+        "según el producto, y el precio real viene erosionándose desde abril de 2026. Los resultados son escenarios estadísticos: no incorporan impuestos, "
+        "subsidios, tipo de cambio, costo internacional ni decisiones regulatorias, y no deben presentarse como dato oficial ni como anuncio de aumentos.")
 
 # ---- 9 ----------------------------------------------------------------------------
-doc.add_heading("9. Trabajo en Orange", 1)
+doc.add_heading("10. Trabajo en Orange", 1)
 parrafo(doc, "El archivo Flujo_Orange_Combustibles.ows contiene 23 widgets y 28 conexiones, verificados cargando el archivo "
         "en Orange 3.41. Las rutas son relativas: se abre desde la carpeta del proyecto. Los widgets File apuntan a los CSV "
         "de la carpeta orange/, donde la variable objetivo ya está marcada como clase.")
@@ -437,8 +510,8 @@ parrafo(doc, f"Orange confirma el resultado de Python: en clasificación los mod
         "semilla y la versión de Orange.")
 
 # ---- 10 ---------------------------------------------------------------------------
-doc.add_heading("10. Tablero en Power BI", 1)
-parrafo(doc, "La carpeta powerbi/ contiene las diecinueve tablas listas para importar, el script de Power Query (cargar_datos.pq), "
+doc.add_heading("11. Tableros en Power BI y Streamlit", 1)
+parrafo(doc, "La carpeta powerbi/ contiene las veintidós tablas listas para importar, el script de Power Query (cargar_datos.pq), "
         "las medidas DAX (medidas_DAX.txt) y la guía paso a paso (GUIA_POWERBI.md). Los modelos de Random Forest se "
         "entrenan en Python; Power BI muestra sus predicciones y métricas (por ejemplo, las medidas MAE, RMSE, R², "
         "exactitud, precisión, recall y F1 se calculan directamente sobre la tabla de predicciones).")
@@ -447,14 +520,30 @@ tabla(doc, ["Página", "Contenido", "Mensaje"], [
     ("2. Calidad de datos", "Cobertura mensual y bitácora de limpieza", "Por qué 2026 no se usa para entrenar"),
     ("3. Regresión", "Real vs. predicho, MAE, RMSE, R²", "El modelo supera a los baselines"),
     ("4. Clasificación", "Matriz de confusión, métricas, importancia de variables", "Capacidad de separar Cara/Barata"),
-    ("5. Escenario 2027", "Precio proyectado y aviso", "Escenario, no dato oficial"),
+    ("5. Inflación y escenarios 2027", "Precio real vs nominal, variación real por producto y escenarios de inflación", "El precio real cambió; 2027 es un escenario"),
     ("6. YPF vs. mercado", "Diferencia % por región, producto y año con IC; clasificación por región", "YPF es más barata en 2025; en 2026 no se distingue"),
 ], [1.4, 2.8, 2.4])
 parrafo(doc, "Estado: las tablas, medidas y guía están listas; el archivo .pbix debe armarse en Power BI Desktop siguiendo la guía "
         "(no puede generarse desde Python).", negrita_inicio="")
 
+doc.add_heading("11.1 Dashboard web en Streamlit", 2)
+parrafo(doc, "El archivo dashboard_ypf.py es una aplicación web interactiva en Python (Streamlit y Plotly) que lee directamente las tablas de la "
+        "carpeta powerbi/. No necesita licencias y se publica gratis en Streamlit Community Cloud con un enlace público "
+        "(instrucciones en DESPLIEGUE_STREAMLIT.md). Los filtros de producto y región de la barra lateral se aplican a todas las pestañas.")
+tabla(doc, ["Pestaña", "Contenido interactivo"], [
+    ("Resumen", "Indicadores principales y advertencias de lectura"),
+    ("YPF vs. mercado", "Diferencia por región, producto, año y mes con intervalo de confianza; peso de YPF en la muestra; clasificación por región"),
+    ("Inflación y precios reales", "Precio nominal vs. real, índice real, variación real por producto y tabla del IPC"),
+    ("Regresión", "Elección del método de nivel general; real vs. predicho, error por mes y por región; comparación con baselines"),
+    ("Clasificación", "Matriz de confusión, métricas, probabilidades, importancia de variables y % Cara por bandera"),
+    ("Escenarios 2027", "Elección de escenario (20 %, 30 %, 40 %) y producto; precio proyectado por bandera"),
+    ("Calidad de datos", "Cobertura mensual, controles de calidad, auditoría de surtidores y bitácora de limpieza"),
+    ("Explorador", "Series por bandera, provincia, región o producto con medida nominal, real o relativa y descarga en CSV"),
+], [1.7, 4.9])
+parrafo(doc, "Se probó el dashboard de forma automática recorriendo todos los filtros y opciones sin errores.")
+
 # ---- 11 ---------------------------------------------------------------------------
-doc.add_heading("11. Tiempos", 1)
+doc.add_heading("12. Tiempos", 1)
 tm = R["tiempos_segundos"]
 parrafo(doc, "Tiempos medidos de ejecución del pipeline (equipo de desarrollo, dataset de 36.669 filas):")
 tabla(doc, ["Etapa", "Tiempo"], [
@@ -464,7 +553,8 @@ tabla(doc, ["Etapa", "Tiempo"], [
 ], [4.2, 1.6])
 parrafo(doc, "Tiempos estimados (no medidos) de carga y mantenimiento:")
 tabla(doc, ["Tarea", "Estimación"], [
-    ("Cargar los 19 CSV en Power BI (aprox. 11 MB en total) y actualizar", "menos de 1 minuto"),
+    ("Cargar los 22 CSV en Power BI (aprox. 20 MB en total) y actualizar", "menos de 1 minuto"),
+    ("Publicar el dashboard en Streamlit Community Cloud", "10 a 15 minutos la primera vez"),
     ("Abrir el flujo de Orange y ejecutar los modelos", "1 a 3 minutos"),
     ("Armar el tablero de Power BI de 6 páginas con la guía", "6 a 8 horas"),
     ("Actualización mensual (descargar CSV, correr script, actualizar Power BI)", "15 a 20 minutos"),
@@ -472,21 +562,24 @@ tabla(doc, ["Tarea", "Estimación"], [
 ], [4.2, 2.4])
 
 # ---- 12 ---------------------------------------------------------------------------
-doc.add_heading("12. Limitaciones", 1)
+doc.add_heading("13. Limitaciones", 1)
 lista(doc, [
     "2026 es parcial y la muestra de estaciones cambia mes a mes.",
     "Junio de 2025 pesa más de la mitad del entrenamiento y 2024 aporta pocas filas.",
     "Solo una parte pequeña de las estaciones de 2026 aparece en el entrenamiento.",
-    "El escenario 2027 supone que continúa la tendencia reciente y no incluye variables económicas ni regulatorias.",
+    "Los escenarios 2027 suponen precio real constante e inflación supuesta; el precio real cambió entre -23 % y +18 % en 2025-2026 y no incluyen variables regulatorias.",
+    "El IPC de julio y agosto de 2025 se derivó de los acumulados oficiales, y desde enero de 2026 el INDEC usa una canasta actualizada (cambio metodológico).",
     "El poder de predicción del precio relativo entre estaciones es bajo con las variables disponibles.",
     "El peso de YPF en la muestra varía de 3 % a 79 % según el mes: no se calcula participación de mercado.",
     "En 2026 hay pocos registros de YPF (alrededor de 6 %), por lo que la comparación de ese año y el detalle por región son frágiles.",
 ])
 
 # ---- 13 ---------------------------------------------------------------------------
-doc.add_heading("13. Conclusiones y próximos pasos", 1)
+doc.add_heading("14. Conclusiones y próximos pasos", 1)
 lista(doc, [
     "El pipeline es reproducible y documenta cada decisión de limpieza con su impacto en filas.",
+    "Separar la inflación del posicionamiento relativo evita distorsiones: la comparación de YPF y la clasificación no dependen de ella, y el nivel general se modela en términos reales.",
+    "En términos reales los combustibles líquidos subieron entre 2025 y 2026 (+6 % a +18 %) y el GNC cayó 23 %, con una caída hasta mediados de 2025, un salto en marzo-abril de 2026 y erosión posterior.",
     "Separar el nivel de precios del posicionamiento relativo corrigió el problema de extrapolación del Random Forest.",
     "La clasificación Cara/Barata supera al baseline, con poder de separación moderado.",
     f"YPF informa precios alrededor de {n(abs(tot.dif_pct),0)} % más bajos que el resto del mercado en 2025, en todas las regiones y en los combustibles líquidos; en 2026 la diferencia no se distingue de cero.",
@@ -496,11 +589,12 @@ parrafo(doc, "Próximos pasos: incorporar los meses faltantes de 2026 cuando se 
         "precio internacional, probar Gradient Boosting, usar validación rolling-origin, calcular intervalos de predicción "
         "y agregar un efecto por estación cuando haya series más largas por estación.")
 
-doc.add_heading("14. Repositorio y entregables", 1)
+doc.add_heading("15. Repositorio y entregables", 1)
 parrafo(doc, "Repositorio: https://github.com/glamagonzalez/Analisis-de-precios-de-combustibles")
 lista(doc, [
     "generar_datasets_modelos.py, orange_resultados.py, generar_figuras.py, crear_flujo_orange.py y crear_informe_final_word.py",
     "Flujo_Orange_Combustibles.ows y carpeta orange/",
+    "dashboard_ypf.py (Streamlit), requirements.txt y DESPLIEGUE_STREAMLIT.md",
     "Carpeta powerbi/ (tablas, auditoría de cobertura, script de Power Query, medidas DAX y guía)",
     "Carpeta modelos_y_datos/ (modelos, resumen.json y resultados de Orange) y carpeta figuras/",
     "README.md con instrucciones de reproducción",
