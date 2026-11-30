@@ -11,6 +11,12 @@ Validacion sep-dic 2025,Regresion,rf_precio_pronosticado,r2,0.7152
 Validacion sep-dic 2025,Regresion,rf_con_indice_de_mercado_conocido,mae,68.41
 Validacion sep-dic 2025,Regresion,rf_con_indice_de_mercado_conocido,rmse,90.67
 Validacion sep-dic 2025,Regresion,rf_con_indice_de_mercado_conocido,r2,0.9273
+Validacion sep-dic 2025,Regresion,baseline_real_constante_ipc_conocido,mae,163.68
+Validacion sep-dic 2025,Regresion,baseline_real_constante_ipc_conocido,rmse,183.93
+Validacion sep-dic 2025,Regresion,baseline_real_constante_ipc_conocido,r2,0.701
+Validacion sep-dic 2025,Regresion,rf_real_constante_ipc_conocido,mae,125.88
+Validacion sep-dic 2025,Regresion,rf_real_constante_ipc_conocido,rmse,149.13
+Validacion sep-dic 2025,Regresion,rf_real_constante_ipc_conocido,r2,0.8034
 Validacion sep-dic 2025,Regresion,rf_precio_relativo,mae,0.046
 Validacion sep-dic 2025,Regresion,rf_precio_relativo,baseline_mae,0.0478
 Validacion sep-dic 2025,Clasificacion,baseline_clase_frecuente,exactitud,0.5178
@@ -31,6 +37,12 @@ Evaluacion 2026,Regresion,rf_precio_pronosticado,r2,0.849
 Evaluacion 2026,Regresion,rf_con_indice_de_mercado_conocido,mae,79.61
 Evaluacion 2026,Regresion,rf_con_indice_de_mercado_conocido,rmse,110.53
 Evaluacion 2026,Regresion,rf_con_indice_de_mercado_conocido,r2,0.9608
+Evaluacion 2026,Regresion,baseline_real_constante_ipc_conocido,mae,178.38
+Evaluacion 2026,Regresion,baseline_real_constante_ipc_conocido,rmse,215.23
+Evaluacion 2026,Regresion,baseline_real_constante_ipc_conocido,r2,0.8513
+Evaluacion 2026,Regresion,rf_real_constante_ipc_conocido,mae,150.24
+Evaluacion 2026,Regresion,rf_real_constante_ipc_conocido,rmse,188.3
+Evaluacion 2026,Regresion,rf_real_constante_ipc_conocido,r2,0.8862
 Evaluacion 2026,Regresion,rf_precio_relativo,mae,0.0453
 Evaluacion 2026,Regresion,rf_precio_relativo,baseline_mae,0.046
 Evaluacion 2026,Clasificacion,baseline_clase_frecuente,exactitud,0.5173

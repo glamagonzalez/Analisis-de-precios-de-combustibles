@@ -1,0 +1,34 @@
+{
+  "name": "YPF Marino",
+  "dataColors": ["#2F8BFF", "#F5922F", "#2FBF7F", "#4FD1E8", "#9B7BFF", "#97A9B5", "#F2C14E", "#FF6B6B"],
+  "background": "#051E41",
+  "foreground": "#FFFFFF",
+  "tableAccent": "#0469D8",
+  "good": "#2FBF7F",
+  "neutral": "#F2C14E",
+  "bad": "#FF6B6B",
+  "maximum": "#2F8BFF",
+  "center": "#16294A",
+  "minimum": "#F5922F",
+  "textClasses": {
+    "callout": {"fontSize": 28, "fontFace": "Segoe UI Semibold", "color": "#FFFFFF"},
+    "title": {"fontSize": 14, "fontFace": "Segoe UI Semibold", "color": "#FFFFFF"},
+    "header": {"fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#DCE7F7"},
+    "label": {"fontSize": 10, "fontFace": "Segoe UI", "color": "#97A9B5"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#0B2A55"}}, "transparency": 0, "show": true}],
+        "border": [{"color": {"solid": {"color": "#1F5AA6"}}, "radius": 10, "show": true}],
+        "title": [{"fontColor": {"solid": {"color": "#FFFFFF"}}, "fontSize": 14, "show": true}],
+        "visualHeader": [{"show": false}]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#051E41"}}, "transparency": 0}]
+      }
+    }
+  }
+}

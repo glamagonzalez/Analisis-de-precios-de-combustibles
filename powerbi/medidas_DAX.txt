@@ -73,3 +73,19 @@ Precio Mediano Resto = CALCULATE([Precio Mediano], fact_precios[grupo_bandera] =
 Aviso YPF =
     "Comparacion de precios informados dentro de cada mes, producto y region. No es participacion de mercado. En 2026 hay pocos registros de YPF."
 -- Nota: el intervalo de confianza (ic95_inf / ic95_sup) viene calculado en ypf_vs_resto_resumen; no se recalcula con DAX.
+
+-- ============ INFLACION Y PRECIOS REALES (tablas ipc_mensual, precios_reales_mensual, variacion_real_producto) ============
+-- Relaciones: dim_fecha[Date] -> ipc_mensual[fecha_mes], precios_reales_mensual[fecha_mes]; dim_producto[producto] -> precios_reales_mensual[producto]
+Precio Mediano Real = MEDIAN(fact_precios[precio_real])          -- pesos de septiembre de 2026 (vacio antes de 2025)
+Precio Mediano Nominal = MEDIAN(fact_precios[precio])
+IPC Mensual % = AVERAGE(ipc_mensual[ipc_mensual_pct])
+Indice Precio Real (ene-mar 2025 = 100) =
+VAR base = CALCULATE(AVERAGE(precios_reales_mensual[precio_mediano_real]),
+                     FILTER(ALL(precios_reales_mensual), precios_reales_mensual[fecha_mes] <= DATE(2025,3,1)))
+RETURN DIVIDE(AVERAGE(precios_reales_mensual[precio_mediano_real]), base) * 100
+MAE (real constante + IPC) =
+    AVERAGEX(predicciones, ABS(predicciones[precio_predicho_real_constante_ipc] - predicciones[precio]))
+-- Escenarios 2027: usar un segmentador sobre proyeccion_2027[escenario] (Bajo / Base / Alto).
+-- Si no hay segmentador, la medida [Precio Proyectado] promedia los tres escenarios: seleccionar siempre uno.
+Inflacion Supuesta % = AVERAGE(proyeccion_2027[inflacion_anual_supuesta_pct])
+Aviso Escenario = "Escenario: precio real constante al nivel de jul-sep 2026 x inflacion supuesta. No es dato real ni prediccion oficial."

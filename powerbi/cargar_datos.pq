@@ -31,6 +31,9 @@ in
 // auditoria_region_conjunto:            = fnCargarCsv("auditoria_region_conjunto.csv")
 // auditoria_bandera_conjunto:           = fnCargarCsv("auditoria_bandera_conjunto.csv")
 // auditoria_controles:                  = fnCargarCsv("auditoria_controles.csv")
+// ipc_mensual:                          = fnCargarCsv("ipc_mensual.csv")
+// precios_reales_mensual:               = fnCargarCsv("precios_reales_mensual.csv")
+// variacion_real_producto:              = fnCargarCsv("variacion_real_producto.csv")
 
 // ---- Tipos de datos (aplicar en cada consulta con "Cambiar tipo" o con Table.TransformColumnTypes) ----
 // Fechas  : fecha_mes                                  -> Fecha (usar configuracion regional Ingles (EE. UU.) al convertir)

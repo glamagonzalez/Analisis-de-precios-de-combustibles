@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YPF frente al mercado en todas las regiones</title>
+<style>
+:root{--bd:#1F5AA6;--ypf:#2F8BFF;--res:#F5922F;--mut:#97A9B5}*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Roboto,sans-serif;color:#fff;background:linear-gradient(160deg,#051E41,#08295A 55%,#0A3170);min-height:100vh;padding:14px}
+.wrap{display:grid;gap:12px;grid-template-columns:250px minmax(420px,1fr) 340px;max-width:1500px;margin:auto}
+.card{background:linear-gradient(145deg,#0C2D5B,#0A2145);border:1px solid var(--bd);border-radius:14px;padding:13px 15px;box-shadow:0 0 14px rgba(15,100,220,.2)}
+.left{background:linear-gradient(170deg,#0469D8,#06316E 70%);display:flex;flex-direction:column;gap:12px}.left img{width:120px}
+.left h1{margin:0;font-size:22px;line-height:1.15;letter-spacing:.3px}.left p{margin:0;font-size:12.5px;color:#D6E6FF}
+.big{font-size:38px;font-weight:800}.s{font-size:12px;color:var(--mut)}.left .s{color:#BFD7F7}
+select,button.rst{background:#0B2A55;color:#fff;border:1px solid var(--bd);border-radius:8px;padding:7px 10px;font-size:13px;width:100%;cursor:pointer}
+.lg{height:10px;border-radius:5px;background:linear-gradient(90deg,#2F8BFF,#3a5578,#F5922F)}.lgl{display:flex;justify-content:space-between;font-size:11px;color:#D6E6FF}
+.mid{display:grid;grid-template-columns:150px 1fr 150px;gap:8px;align-items:center}.col{display:flex;flex-direction:column;gap:10px}
+.rc{cursor:pointer;border:1px solid var(--bd);border-left-width:5px;border-radius:10px;padding:8px 10px;background:#0A2145}.rc.on{outline:2px solid #fff}.rc b{font-size:12px;letter-spacing:.5px}.rc .v{font-size:20px;font-weight:700}
+svg{width:100%;max-height:640px}.pv{stroke:#051E41;stroke-width:1.2;cursor:pointer;transition:opacity .15s}.pv:hover{opacity:.8}.lb{fill:#fff;font-size:15px;font-weight:700;pointer-events:none;paint-order:stroke;stroke:#051E41;stroke-width:3px}
+.dn{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center}.dn h3,.card h3{margin:0 0 6px;font-size:13px;color:#DCE7F7;letter-spacing:.4px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{padding:3px 4px;border-bottom:1px solid #1B4C8C;text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+.ch{position:relative;height:120px}.right{display:flex;flex-direction:column;gap:12px}.note{font-size:11px;color:var(--mut);margin-top:6px}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.mid{grid-template-columns:1fr 1fr}.mid svg{grid-column:1/-1;order:-1}}
+</style></head><body><div class="wrap">
+<div class="card left"><img src="data:image/png;base64,__LOGO__"><h1>YPF FRENTE AL MERCADO EN TODAS LAS REGIONES</h1>
+<p>Comparación de precios por región y por bandera. Cada región compara a YPF con el resto, dentro del mismo mes y producto.</p>
+<div><div class="s">Diferencia de precio YPF vs. resto</div><div class="big" id="kd">–</div><div class="s" id="ks"></div></div>
+<div><div class="s">Período</div><select id="ay"><option value="Todos">Todo el período</option><option value="2025">2025</option><option value="2026">2026 (ene-sep)</option></select></div>
+<div><div class="lg"></div><div class="lgl"><span>YPF más barata</span><span>igual</span><span>YPF más cara</span></div></div>
+<button class="rst" id="rs">Ver todo el país</button>
+<p class="s" id="rn" style="margin-top:auto">Hacé clic en una región del mapa o en una tarjeta.</p></div>
+
+<div class="card"><div class="mid"><div class="col" id="cl"></div><svg id="mp" viewBox="0 0 10 10"></svg><div class="col" id="cr"></div></div>
+<div class="card" style="margin-top:10px"><h3>Índice de precio por bandera (100 = mediana del mercado en el mismo mes y producto)</h3><div class="ch" style="height:170px"><canvas id="cIx"></canvas></div></div>
+<p class="note">Estaciones = estaciones informadas en la muestra, no participación de mercado (el peso de YPF en la muestra cambia de 3 % a 79 % según el mes). 2026 llega hasta septiembre y con pocos registros de YPF. Regiones según la clasificación del dataset (p. ej., Tucumán figura en Cuyo y La Pampa en Patagonia).</p></div>
+
+<div class="right" id="rg"></div></div>
+<script>__CHARTJS__</script>
+<script>
+const D=__DATA__,$=s=>document.querySelector(s),Y='#2F8BFF',O='#F5922F',M='#97A9B5';
+const BC={YPF:Y,Shell:'#F2C14E',Axion:'#9B7BFF',Puma:'#2FBF7F',Blancas:'#4FD1E8',Gulf:O,Otras:'#5D6F8A'};
+Chart.defaults.color=M;Chart.defaults.borderColor='rgba(151,169,181,.15)';Chart.defaults.maintainAspectRatio=false;
+const S={r:'',y:'Todos'};let CH={};const f=(x,d=1)=>x==null?'–':x.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),NEU=[58,85,120],BL=[47,139,255],OR=[245,146,47];
+const col=d=>{if(d==null)return'#26364f';const t=Math.min(1,Math.abs(d)/9);return'rgb('+mix(NEU,d<0?BL:OR,t).join(',')+')'};
+const dd=(r,y)=>(D.diff[r]||{})[y]||null;
+function draw(id,c){CH[id]&&CH[id].destroy();CH[id]=new Chart($('#'+id),c)}
+function sel(r){S.r=S.r==r?'':r;render()}
+function map(){const [w,h]=D.vb;const m=$('#mp');m.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ m.innerHTML=D.paths.map(p=>{const x=dd(p.r,S.y);return`<path class="pv" d="${p.d}" fill="${col(x&&x.d)}" opacity="${!S.r||S.r==p.r?1:.35}" data-r="${p.r}"><title>${p.n} · ${p.r}: ${x?f(x.d)+' %':'sin datos'}</title></path>`}).join('')+
+ D.labels.map(l=>`<text class="lb" x="${l.x}" y="${l.y}" text-anchor="middle">${l.r}</text>`).join('');
+ m.querySelectorAll('.pv').forEach(e=>e.onclick=()=>sel(e.dataset.r))}
+function cards(){const L=['NOA','CUYO','PATAGONIA'],R=['NEA','CENTRO','PAMPEANA'];
+ const c=r=>{const x=dd(r,S.y);return`<div class="rc ${S.r==r?'on':''}" style="border-left-color:${col(x&&x.d)}" onclick="sel('${r}')"><b>${r}</b><div class="v">${x?f(x.d)+' %':'–'}</div><div class="s">${x?x.c+' comparaciones':'sin datos'}</div></div>`};
+ $('#cl').innerHTML=L.map(c).join('');$('#cr').innerHTML=R.map(c).join('')}
+function left(){const x=dd(S.r||'Total',S.y);$('#kd').textContent=x?f(x.d)+' %':'sin datos';
+ $('#ks').textContent=x?`${S.r||'Todo el país'} · ${x.c} comparaciones`+(x.lo!=null?` · IC 95 %: ${f(x.lo)} a ${f(x.hi)}`:'')+(x.d<0?' · YPF más barata':' · YPF más cara'):'No hay comparaciones suficientes en este período';
+ $('#rn').textContent=S.r?'Región seleccionada: '+S.r:'Hacé clic en una región del mapa o en una tarjeta.'}
+const rows=(g)=>D.band.filter(x=>x.r==(S.r||'Total')&&x.y==S.y&&x.g==g);
+function donuts(){$('#rg').innerHTML=['Total','Nafta','Gasoil'].map(g=>`<div class="card"><h3>${g.toUpperCase()}${g=='Total'?' (TODOS LOS COMBUSTIBLES)':''}</h3><div class="dn"><div class="ch" style="height:120px"><canvas id="d${g}"></canvas></div><table id="t${g}"></table></div></div>`).join('')+'<div class="card"><p class="note" style="margin:0">Anillo: estaciones informadas por bandera en la muestra. Índice: precio relativo medio (100 = mercado). % Cara: registros por encima de la mediana de su producto y mes.</p></div>';
+ ['Total','Nafta','Gasoil'].forEach(g=>{const r=D.top.map(b=>rows(g).find(x=>x.b==b)||{b,e:0,i:null,c:null}),t=r.reduce((s,x)=>s+x.e,0),yp=r.find(x=>x.b=='YPF');
+  draw('d'+g,{type:'doughnut',data:{labels:r.map(x=>x.b),datasets:[{data:r.map(x=>x.e),backgroundColor:r.map(x=>BC[x.b]),borderColor:'#0A2145',borderWidth:2}]},options:{cutout:'62%',plugins:{legend:{display:false}}},
+   plugins:[{id:'c',afterDraw(c){const x=c.ctx,a=c.chartArea;x.save();x.fillStyle='#fff';x.font='bold 15px Segoe UI';x.textAlign='center';x.fillText(t?f(yp.e/t*100,0)+' %':'–',(a.left+a.right)/2,(a.top+a.bottom)/2+5);x.restore()}}]});
+  $('#t'+g).innerHTML='<tr><th>Bandera</th><th>Est.</th><th>Índice</th><th>% Cara</th></tr>'+r.map(x=>`<tr><td><span style="color:${BC[x.b]}">●</span> ${x.b}</td><td>${x.e||'–'}</td><td>${f(x.i)}</td><td>${f(x.c,0)}</td></tr>`).join('')})}
+function idx(){const r=D.top.map(b=>rows('Total').find(x=>x.b==b)||{b,i:null});
+ draw('cIx',{type:'bar',data:{labels:r.map(x=>x.b),datasets:[{data:r.map(x=>x.i==null?null:x.i-100),backgroundColor:r.map(x=>BC[x.b])}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Índice '+f(r[c.dataIndex].i)}}},scales:{y:{title:{display:true,text:'Diferencia vs. mercado (puntos)'}}}}})}
+function render(){map();cards();left();donuts();idx()}
+$('#ay').onchange=e=>{S.y=e.target.value;render()};$('#rs').onclick=()=>{S.r='';render()};render();
+</script></body></html>

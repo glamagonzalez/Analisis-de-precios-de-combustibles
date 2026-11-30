@@ -41,6 +41,31 @@ TEST_ANIO = 2026
 # ----------------------------------------------------------------------------
 # 1. Limpieza con bitacora de decisiones
 # ----------------------------------------------------------------------------
+
+# IPC mensual (INDEC, nivel general nacional, variacion % mensual). Julio y agosto de 2025 (1,9 % c/u) se derivan de los
+# acumulados oficiales (ene-nov 27,9 % y anual 31,5 %). Antes de 2025 no se deflacta (2024 tiene pocos registros).
+IPC_MENSUAL = {
+    "2025-01": 2.2, "2025-02": 2.4, "2025-03": 3.7, "2025-04": 2.8, "2025-05": 1.5, "2025-06": 1.6,
+    "2025-07": 1.9, "2025-08": 1.9, "2025-09": 2.1, "2025-10": 2.3, "2025-11": 2.5, "2025-12": 2.8,
+    "2026-01": 2.9, "2026-02": 2.9, "2026-03": 3.4, "2026-04": 2.6, "2026-05": 2.1, "2026-06": 1.9,
+    "2026-07": 2.1, "2026-08": 1.7, "2026-09": 1.9,
+}
+MES_BASE = "2026-09"          # los precios reales se expresan en pesos de septiembre de 2026
+ESCENARIOS_2027 = {"Bajo": 20.0, "Base": 30.0, "Alto": 40.0}   # inflacion anual supuesta (dic/dic), en %
+
+
+def indice_ipc():
+    idx, nivel = {}, 100.0     # diciembre 2024 = 100
+    for mes, v in IPC_MENSUAL.items():
+        nivel *= 1 + v / 100
+        idx[mes] = nivel
+    return idx
+
+
+IDX = indice_ipc()
+FACTOR = {mes: IDX[MES_BASE] / v for mes, v in IDX.items()}   # nominal -> pesos de sep-2026
+
+
 def cargar_limpiar():
     bitacora = []
 
@@ -113,6 +138,10 @@ def cargar_limpiar():
     df["fecha_mes"] = df["fecha"].dt.strftime("%Y-%m-01")
     df["precio_referencia"] = df.groupby(["producto", "fecha"])["precio"].transform("median")
     df["precio_relativo"] = df["precio"] / df["precio_referencia"]
+    factor = df["fecha_mes"].str[:7].map(FACTOR)
+    df["ipc_indice"] = df["fecha_mes"].str[:7].map(IDX)
+    df["precio_real"] = df["precio"] * factor                       # pesos de sep-2026 (NaN antes de 2025)
+    df["precio_referencia_real"] = df["precio_referencia"] * factor
     df["clase"] = (df["precio"] > df["precio_referencia"]).astype(int)
     df["clase_texto"] = df["clase"].map({0: "Barata", 1: "Cara"})
     df = df.sort_values(["fecha", "idempresa"]).reset_index(drop=True)
@@ -157,6 +186,13 @@ def predecir_indice(coef, producto, anio, mes):
     return np.exp(np.array([coef[p][0] * ti + coef[p][1] for p, ti in zip(producto, t)]))
 
 
+def nivel_real_base(df_ref, meses=3):
+    """Nivel real (pesos de sep-2026) por producto: promedio de las medianas de los ultimos 3 meses."""
+    m = (df_ref.dropna(subset=["precio_real"]).groupby(["producto", "fecha_mes"])["precio_real"]
+         .median().reset_index().sort_values("fecha_mes"))
+    return m.groupby("producto").tail(meses).groupby("producto")["precio_real"].mean()
+
+
 def metricas_reg(y, p):
     return {"mae": round(float(mean_absolute_error(y, p)), 2),
             "rmse": round(float(mean_squared_error(y, p) ** 0.5), 2),
@@ -172,6 +208,10 @@ def evaluar(train, test, nombre):
                                      test["anio"].values, test["mes"].values)
 
     precio_con_indice_real = rel_pred * test["precio_referencia"].values
+    # nivel general en terminos reales constantes + IPC observado (escenario "inflacion conocida")
+    base_real = nivel_real_base(train)
+    ref_ipc = (test["producto"].map(base_real) / test["fecha_mes"].str[:7].map(FACTOR)).values
+    precio_real_const = rel_pred * ref_ipc
     precio_pronosticado = rel_pred * ref_pronostico
 
     base_mediana = DummyRegressor(strategy="median").fit(train[CATEGORICAS], train["precio"])
@@ -193,6 +233,8 @@ def evaluar(train, test, nombre):
             "baseline_ultimo_mes_producto": metricas_reg(test["precio"], p_naive),
             "rf_precio_pronosticado": metricas_reg(test["precio"], precio_pronosticado),
             "rf_con_indice_de_mercado_conocido": metricas_reg(test["precio"], precio_con_indice_real),
+            "baseline_real_constante_ipc_conocido": metricas_reg(test["precio"], ref_ipc),
+            "rf_real_constante_ipc_conocido": metricas_reg(test["precio"], precio_real_const),
             "rf_precio_relativo": {
                 "mae": round(float(mean_absolute_error(test["precio_relativo"], rel_pred)), 4),
                 "baseline_mae": round(float(mean_absolute_error(
@@ -215,6 +257,7 @@ def evaluar(train, test, nombre):
     salida["precio_relativo_predicho"] = rel_pred
     salida["precio_predicho"] = precio_pronosticado
     salida["precio_predicho_indice_conocido"] = precio_con_indice_real
+    salida["precio_predicho_real_constante_ipc"] = precio_real_const
     salida["error"] = salida["precio_predicho"] - salida["precio"]
     salida["clase_predicha"] = pred
     salida["probabilidad_cara"] = proba
@@ -228,26 +271,29 @@ def evaluar(train, test, nombre):
 # 3. Proyeccion 2027
 # ----------------------------------------------------------------------------
 def proyeccion_2027(df, reg):
+    """Escenarios de inflacion: precio real constante (nivel de jul-sep 2026) x inflacion supuesta; sin extrapolar tendencia."""
     recientes = df[df["anio"] >= 2025]
     combos = recientes[CATEGORICAS].drop_duplicates().reset_index(drop=True)
     rel = np.exp(reg.predict(combos[CATEGORICAS]))
-    coef = indice_tendencia(df)  # ultimos 12 meses observados (oct-2025 a sep-2026)
+    base_real = nivel_real_base(df)                         # pesos de sep-2026
     filas = []
-    for mes in range(1, 13):
-        lote = combos.copy()
-        lote["anio"], lote["mes"] = 2027, mes
-        lote["fecha_mes"] = f"2027-{mes:02d}-01"
-        lote["precio_relativo_predicho"] = rel
-        lote["precio_referencia_proyectado"] = predecir_indice(
-            coef, lote["producto"].values, lote["anio"].values, lote["mes"].values)
-        lote["precio_predicho"] = lote["precio_relativo_predicho"] * lote["precio_referencia_proyectado"]
-        filas.append(lote)
+    for escenario, anual in ESCENARIOS_2027.items():
+        r_mensual = (1 + anual / 100) ** (1 / 12) - 1
+        for mes in range(1, 13):
+            lote = combos.copy()
+            lote["anio"], lote["mes"], lote["fecha_mes"] = 2027, mes, f"2027-{mes:02d}-01"
+            meses_desde_base = 4 + mes - 1 + 0              # sep-2026 -> ene-2027 = 4 meses
+            lote["escenario"] = escenario
+            lote["inflacion_anual_supuesta_pct"] = anual
+            lote["precio_relativo_predicho"] = rel
+            lote["precio_real_base_sep2026"] = lote["producto"].map(base_real)
+            lote["precio_referencia_proyectado"] = lote["precio_real_base_sep2026"] * (1 + r_mensual) ** meses_desde_base
+            lote["precio_predicho"] = lote["precio_relativo_predicho"] * lote["precio_referencia_proyectado"]
+            filas.append(lote)
     out = pd.concat(filas, ignore_index=True)
     out["clase_predicha"] = np.where(out["precio_relativo_predicho"] > 1, "Cara", "Barata")
-    out["tipo"] = "Proyeccion (no es dato real)"
-    inflacion = {p: round((np.exp(12 * coef[p][0]) - 1) * 100, 1) for p in coef}
-    return out, inflacion
-
+    out["tipo"] = "Escenario (no es dato real)"
+    return out, dict(ESCENARIOS_2027)
 
 
 # ----------------------------------------------------------------------------
@@ -409,7 +455,7 @@ def main():
 
     # ---- tablas Power BI -----------------------------------------------------
     cols_hecho = (["fecha_mes", "anio", "mes", "idempresa", "grupo_bandera"] + CATEGORICAS +
-                  ["localidad", "precio_recuperado", "precio", "precio_referencia", "precio_relativo", "clase_texto"])
+                  ["localidad", "precio_recuperado", "precio", "precio_real", "precio_referencia", "precio_referencia_real", "precio_relativo", "clase_texto"])
     hechos = df[cols_hecho].copy()
     hechos["conjunto"] = np.select([hechos["anio"].isin(TRAIN_ANIOS), hechos["anio"] == TEST_ANIO],
                                    ["Entrenamiento 2024-2025", "Evaluacion 2026 (parcial)"], "Otros")
@@ -425,6 +471,32 @@ def main():
     aud_extra.to_csv(POWERBI / "auditoria_indicadores.csv", index=False, encoding="utf-8-sig")
     aud_reg.to_csv(POWERBI / "auditoria_region_conjunto.csv", index=False, encoding="utf-8-sig")
     aud_ban.to_csv(POWERBI / "auditoria_bandera_conjunto.csv", index=False, encoding="utf-8-sig")
+
+    # ---- inflacion: IPC, precios reales y variacion real por producto ---------------
+    pd.DataFrame({"fecha_mes": [m + "-01" for m in IPC_MENSUAL], "ipc_mensual_pct": list(IPC_MENSUAL.values()),
+                  "ipc_indice_dic2024_100": [round(IDX[m], 3) for m in IPC_MENSUAL],
+                  "factor_a_pesos_sep2026": [round(FACTOR[m], 4) for m in IPC_MENSUAL]}).to_csv(
+        POWERBI / "ipc_mensual.csv", index=False, encoding="utf-8-sig")
+    d25 = df[df["fecha_mes"] >= "2025-01-01"]
+    real_mes = (d25.groupby(["fecha_mes", "producto"]).agg(
+        registros=("precio", "size"), precio_mediano_nominal=("precio", "median"),
+        precio_mediano_real=("precio_real", "median")).reset_index())
+    real_mes.to_csv(POWERBI / "precios_reales_mensual.csv", index=False, encoding="utf-8-sig")
+    ventanas = {"ene-mar 2025": ["2025-01-01", "2025-02-01", "2025-03-01"],
+                "oct-dic 2025": ["2025-10-01", "2025-11-01", "2025-12-01"],
+                "jul-sep 2026": ["2026-07-01", "2026-08-01", "2026-09-01"]}
+    pivote = {k: real_mes[real_mes["fecha_mes"].isin(v)].groupby("producto")[["precio_mediano_nominal", "precio_mediano_real"]].mean()
+              for k, v in ventanas.items()}
+    var = pd.DataFrame({"producto": pivote["ene-mar 2025"].index})
+    for k in ventanas:
+        var[f"nominal_{k}"] = pivote[k]["precio_mediano_nominal"].values.round(0)
+        var[f"real_{k}"] = pivote[k]["precio_mediano_real"].values.round(0)
+    var["var_real_2025_pct"] = ((var["real_oct-dic 2025"] / var["real_ene-mar 2025"] - 1) * 100).round(1)
+    var["var_real_2026_pct"] = ((var["real_jul-sep 2026"] / var["real_oct-dic 2025"] - 1) * 100).round(1)
+    var["var_real_total_pct"] = ((var["real_jul-sep 2026"] / var["real_ene-mar 2025"] - 1) * 100).round(1)
+    var["var_nominal_total_pct"] = ((var["nominal_jul-sep 2026"] / var["nominal_ene-mar 2025"] - 1) * 100).round(1)
+    var["ipc_total_pct"] = round((IDX["2026-08"] / np.mean([IDX["2025-01"], IDX["2025-02"], IDX["2025-03"]]) - 1) * 100, 1)
+    var.to_csv(POWERBI / "variacion_real_producto.csv", index=False, encoding="utf-8-sig")
 
     # ---- YPF vs resto --------------------------------------------------------
     celdas, resumen_ypf, reg_anio, muestra_ypf = comparacion_ypf(df)
@@ -515,7 +587,8 @@ def main():
         "estaciones_unicas_entrenamiento": int(train["idempresa"].nunique()),
         "estaciones_unicas_evaluacion_2026": int(test["idempresa"].nunique()),
         "definicion_clase": "Cara si el precio supera la mediana de su producto en el mismo mes",
-        "aumento_anual_supuesto_en_proyeccion_pct": inflacion,
+        "escenarios_inflacion_2027_pct_anual": inflacion,
+        "ipc_fuente": "INDEC IPC nivel general; jul y ago 2025 derivados de los acumulados oficiales",
         "tiempos_segundos": {"limpieza": round(t_limpieza, 1), "modelado": round(t_modelos, 1),
                               "total": round(time.time() - t0, 1)},
         "ypf_vs_resto": resumen_ypf.to_dict(orient="records"),

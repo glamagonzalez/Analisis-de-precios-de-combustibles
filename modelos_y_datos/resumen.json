@@ -8,17 +8,16 @@
   "estaciones_unicas_entrenamiento": 3142,
   "estaciones_unicas_evaluacion_2026": 1350,
   "definicion_clase": "Cara si el precio supera la mediana de su producto en el mismo mes",
-  "aumento_anual_supuesto_en_proyeccion_pct": {
-    "GNC": 30.9,
-    "Gas Oil Grado 2": 58.4,
-    "Gas Oil Grado 3": 53.6,
-    "Nafta (premium) de más de 95 Ron": 40.2,
-    "Nafta (súper) entre 92 y 95 Ron": 49.4
+  "escenarios_inflacion_2027_pct_anual": {
+    "Bajo": 20.0,
+    "Base": 30.0,
+    "Alto": 40.0
   },
+  "ipc_fuente": "INDEC IPC nivel general; jul y ago 2025 derivados de los acumulados oficiales",
   "tiempos_segundos": {
-    "limpieza": 0.4,
-    "modelado": 14.7,
-    "total": 16.8
+    "limpieza": 0.8,
+    "modelado": 18.7,
+    "total": 21.8
   },
   "ypf_vs_resto": [
     {
@@ -214,6 +213,16 @@
         "rmse": 90.67,
         "r2": 0.9273
       },
+      "baseline_real_constante_ipc_conocido": {
+        "mae": 163.68,
+        "rmse": 183.93,
+        "r2": 0.701
+      },
+      "rf_real_constante_ipc_conocido": {
+        "mae": 125.88,
+        "rmse": 149.13,
+        "r2": 0.8034
+      },
       "rf_precio_relativo": {
         "mae": 0.046,
         "baseline_mae": 0.0478
@@ -263,6 +272,16 @@
         "mae": 79.61,
         "rmse": 110.53,
         "r2": 0.9608
+      },
+      "baseline_real_constante_ipc_conocido": {
+        "mae": 178.38,
+        "rmse": 215.23,
+        "r2": 0.8513
+      },
+      "rf_real_constante_ipc_conocido": {
+        "mae": 150.24,
+        "rmse": 188.3,
+        "r2": 0.8862
       },
       "rf_precio_relativo": {
         "mae": 0.0453,

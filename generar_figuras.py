@@ -35,13 +35,31 @@ ax.set_xticks([0, 1], mm.columns); ax.set_yticks([0, 1], mm.index); ax.set_xlabe
 plt.tight_layout(); plt.savefig(F / "matriz_confusion.png", dpi=160); plt.close()
 
 f = pd.read_csv(P / "fact_precios.csv"); med = f.groupby(["fecha_mes", "producto"]).precio.median().reset_index()
-pj = pd.read_csv(P / "proyeccion_2027.csv"); pm = pj.groupby(["fecha_mes", "producto"]).precio_referencia_proyectado.first().reset_index()
-fig, ax = plt.subplots(figsize=(8, 3.8))
+pj = pd.read_csv(P / "proyeccion_2027.csv")
+pm = pj.groupby(["escenario", "fecha_mes", "producto"]).precio_referencia_proyectado.first().reset_index()
+med = med[med.fecha_mes >= "2025-01-01"]
+fig, ax = plt.subplots(figsize=(8, 3.9))
 for p_, g in med.groupby("producto"):
-    l, = ax.plot(pd.to_datetime(g.fecha_mes), g.precio, lw=1.6, label=NOM.get(p_, p_)[:22]); q = pm[pm.producto == p_]
-    ax.plot(pd.to_datetime(q.fecha_mes), q.precio_referencia_proyectado, "--", color=l.get_color(), lw=1.2)
-ax.axvline(pd.Timestamp("2026-10-01"), color="gray", lw=.8); ax.set_ylabel("$ por unidad"); ax.legend(fontsize=7)
-ax.set_title("Precio mediano por producto (real) y escenario 2027 (linea punteada)"); plt.tight_layout(); plt.savefig(F / "tendencia_proyeccion.png", dpi=160); plt.close()
+    l, = ax.plot(pd.to_datetime(g.fecha_mes), g.precio, lw=1.6, label=NOM.get(p_, p_)[:22])
+    q = pm[pm.producto == p_].pivot(index="fecha_mes", columns="escenario", values="precio_referencia_proyectado"); x = pd.to_datetime(q.index)
+    ax.fill_between(x, q["Bajo"], q["Alto"], color=l.get_color(), alpha=.18); ax.plot(x, q["Base"], "--", color=l.get_color(), lw=1.2)
+ax.axvline(pd.Timestamp("2026-10-01"), color="gray", lw=.8); ax.set_ylabel("$ por unidad (nominal)"); ax.legend(fontsize=7, loc="upper left")
+ax.set_title("Precio mediano real y escenarios 2027 (base punteada; banda = inflacion 20 % a 40 %)", fontsize=9)
+plt.tight_layout(); plt.savefig(F / "tendencia_proyeccion.png", dpi=160); plt.close()
+
+rm = pd.read_csv(P / "precios_reales_mensual.csv"); vr = pd.read_csv(P / "variacion_real_producto.csv")
+fig, ax = plt.subplots(1, 2, figsize=(9.4, 3.7))
+for p_, g in rm.groupby("producto"):
+    base = g[g.fecha_mes <= "2025-03-01"].precio_mediano_real.mean()
+    ax[0].plot(pd.to_datetime(g.fecha_mes), g.precio_mediano_real / base * 100, lw=1.5, label=NOM.get(p_, p_)[:22])
+ax[0].axhline(100, color="gray", lw=.8); ax[0].set_title("Precio real (IPC descontado), ene-mar 2025 = 100", fontsize=9); ax[0].legend(fontsize=6.5)
+ax[0].tick_params(axis="x", labelsize=7, rotation=30)
+vr = vr.assign(prod=vr.producto.map(lambda x: NOM.get(x, x)))
+xs = np.arange(len(vr)); ax[1].bar(xs - .2, vr.var_real_2025_pct, .4, label="2025 (ene-mar a oct-dic)", color="#1F4E78")
+ax[1].bar(xs + .2, vr.var_real_2026_pct, .4, label="2026 (oct-dic 2025 a jul-sep 2026)", color="#E07B00")
+ax[1].axhline(0, color="k", lw=.8); ax[1].set_xticks(xs, [p_.replace("Gas Oil Grado", "Gas Oil G") for p_ in vr["prod"]], fontsize=7, rotation=20)
+ax[1].set_ylabel("Variacion real (%)"); ax[1].set_title("Variacion real por producto", fontsize=9); ax[1].legend(fontsize=6.5)
+plt.tight_layout(); plt.savefig(F / "precios_reales_producto.png", dpi=160); plt.close()
 
 r = pd.read_csv(P / "ypf_vs_resto_resumen.csv"); fig, ax = plt.subplots(1, 2, figsize=(9.2, 3.6), sharex=True)
 for a, nivel, tit in ((ax[0], "Region", "Por región"), (ax[1], "Producto", "Por producto")):
@@ -53,7 +71,7 @@ for a, nivel, tit in ((ax[0], "Region", "Por región"), (ax[1], "Producto", "Por
 fig.suptitle("YPF frente al resto del mercado (mismo mes, producto y región; IC 95 %)", fontsize=10); plt.tight_layout(); plt.savefig(F / "ypf_region_producto.png", dpi=160); plt.close()
 
 ra = pd.read_csv(P / "ypf_vs_resto_region_anio.csv"); pv = ra.pivot(index="region", columns="anio", values="dif_pct"); nn = ra.pivot(index="region", columns="anio", values="celdas")
-fig, ax = plt.subplots(figsize=(5.6, 3.4)); ax.imshow(pv.values, cmap="RdBu", vmin=-9, vmax=9, aspect="auto")
+fig, ax = plt.subplots(figsize=(5.6, 3.4)); ax.imshow(pv.values, cmap="RdBu_r", vmin=-9, vmax=9, aspect="auto")
 for i in range(pv.shape[0]):
     for j in range(pv.shape[1]):
         v = pv.values[i, j]; ax.text(j, i, "sin datos" if np.isnan(v) else f"{v:.1f}%\n(n={int(nn.values[i, j])})", ha="center", va="center", fontsize=8)
