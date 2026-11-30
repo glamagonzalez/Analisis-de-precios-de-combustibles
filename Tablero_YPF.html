@@ -75,7 +75,7 @@ const grp=(a,k)=>[...new Set(a.map(x=>x[k]))].sort().map(g=>({g,d:wa(a.filter(x=
 const colr=v=>v<0?Y:O;
 const bars=(id,rows,lab)=>$$(id,{type:'bar',data:{labels:rows.map(r=>r.g),datasets:[{data:rows.map(r=>r.d),backgroundColor:rows.map(r=>colr(r.d))}]},
  options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const r=rows[c.dataIndex];const ci=D.ci.find(z=>z.g==r.g);return [`${f(r.d)} % (${r.c} celdas)`,ci&&ci.lo!=null?`IC 95 %: ${f(ci.lo)} a ${f(ci.hi)}`:''].filter(Boolean)}}}},scales:{x:{title:{display:true,text:lab}}}}});
-function kpis(){const c=cel(),t=wa(c),a=wa(c.filter(x=>x.m<'2026')),b=wa(c.filter(x=>x.m>='2026')),m=D.met,k=(t,v,s)=>`<div class="card"><h3>${t}</h3><div class="k">${v}</div><div class="s">${s}</div></div>`;
+function kpis(){const c=cel(),t=wa(c),a=wa(c.filter(x=>x.m>='2025'&&x.m<'2026')),b=wa(c.filter(x=>x.m>='2026')),m=D.met,k=(t,v,s)=>`<div class="card"><h3>${t}</h3><div class="k">${v}</div><div class="s">${s}</div></div>`;
  $('#kp').innerHTML=k('YPF vs. resto (total)',f(t)+' %',c.length+' comparaciones')+k('YPF vs. resto 2025',f(a)+' %','más barata si es negativo')+k('YPF vs. resto 2026',f(b)+' %','pocos registros de YPF')+
  k('MAE regresión 2026','$'+f(m.mae,0),'baseline $'+f(m.base,0))+k('Exactitud clasificación',f(m.exactitud*100)+' %','baseline '+f(m.base_ex*100)+' % · AUC '+f(m.auc,2));
  const sig=(a!=null&&a<0)?`En 2025 YPF informa precios ${f(Math.abs(a))} % menores que el resto en la selección actual.`:'En 2025 no hay ventaja de precio de YPF en la selección actual.';
